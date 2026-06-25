@@ -218,6 +218,31 @@ final class NodeSSHConnectionInfo implements SSHTaskBuilder.SSHConnectionInfo {
         }
     }
 
+    @Override
+    public String getKeyboardInteractiveTotpCode() {
+        String opt = resolve(JschNodeExecutor.NODE_ATTR_SSH_TOTP_OPTION);
+        if (null != opt) {
+            return evaluateSecureOption(opt, context);
+        } else {
+            return evaluateSecureOption(JschNodeExecutor.DEFAULT_SSH_TOTP_OPTION, context);
+        }
+    }
+
+    @Override
+    public String getKeyboardInteractiveTotpSecretStoragePath() {
+        String path = resolve(JschNodeExecutor.NODE_ATTR_SSH_TOTP_SECRET_STORAGE_PATH);
+        if (path != null && path.contains("${")) {
+            path = com.dtolabs.rundeck.core.dispatcher.DataContextUtils
+                    .replaceDataReferencesInString(path, context.getDataContext());
+        }
+        return path;
+    }
+
+    @Override
+    public byte[] getKeyboardInteractiveTotpSecretStorageData() throws IOException {
+        return loadStoragePathData(getKeyboardInteractiveTotpSecretStoragePath());
+    }
+
     public long getTimeout() {
         int timeout = 0;
         if (framework.getPropertyLookup().hasProperty(JschNodeExecutor.SSH_TIMEOUT_PROP)) {

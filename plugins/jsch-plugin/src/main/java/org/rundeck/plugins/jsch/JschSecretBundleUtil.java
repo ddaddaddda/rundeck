@@ -66,6 +66,12 @@ public class JschSecretBundleUtil {
                         nodeAuthentication.getSudoPasswordStorageData(JschNodeExecutor.SUDO2_OPT_PREFIX)
                 );
             }
+            if(nodeAuthentication.getKeyboardInteractiveTotpSecretStoragePath() != null) {
+                secretBundle.addSecret(
+                        nodeAuthentication.getKeyboardInteractiveTotpSecretStoragePath(),
+                        nodeAuthentication.getKeyboardInteractiveTotpSecretStorageData()
+                );
+            }
             return secretBundle;
         } catch(IOException iex) {
             throw new RuntimeException("Unable to prepare secret bundle", iex);
@@ -100,6 +106,11 @@ public class JschSecretBundleUtil {
         if(nodeAuthentication.getSudoPasswordStoragePath(JschNodeExecutor.SUDO2_OPT_PREFIX) != null) {
             listSecretsPath.add(
                     nodeAuthentication.getSudoPasswordStoragePath(JschNodeExecutor.SUDO2_OPT_PREFIX)
+            );
+        }
+        if(nodeAuthentication.getKeyboardInteractiveTotpSecretStoragePath() != null) {
+            listSecretsPath.add(
+                    nodeAuthentication.getKeyboardInteractiveTotpSecretStoragePath()
             );
         }
 

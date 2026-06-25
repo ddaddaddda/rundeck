@@ -81,6 +81,9 @@ public class ExtSSHExec extends SSHBase implements SSHTaskBuilder.SSHExecInterfa
     private Integer ttlSSHAgent=0;
     private SSHAgent sshAgentProcess=null;
     private String bindAddress;
+    private boolean keyboardInteractiveAuth = false;
+    private String keyboardInteractiveTotpCode = null;
+    private String keyboardInteractiveTotpSecret = null;
 
     public static final String COMMAND_TIMEOUT_MESSAGE =
         "Timeout period exceeded, connection dropped.";
@@ -280,6 +283,36 @@ public class ExtSSHExec extends SSHBase implements SSHTaskBuilder.SSHExecInterfa
 
     public void setSSHAgentProcess(SSHAgent sshAgentProcess) {
         this.sshAgentProcess = sshAgentProcess;
+    }
+
+    @Override
+    public void setKeyboardInteractiveAuth(boolean keyboardInteractiveAuth) {
+        this.keyboardInteractiveAuth = keyboardInteractiveAuth;
+    }
+
+    @Override
+    public boolean isKeyboardInteractiveAuth() {
+        return keyboardInteractiveAuth;
+    }
+
+    @Override
+    public void setKeyboardInteractiveTotpCode(String totpCode) {
+        this.keyboardInteractiveTotpCode = totpCode;
+    }
+
+    @Override
+    public String getKeyboardInteractiveTotpCode() {
+        return keyboardInteractiveTotpCode;
+    }
+
+    @Override
+    public void setKeyboardInteractiveTotpSecret(String totpSecret) {
+        this.keyboardInteractiveTotpSecret = totpSecret;
+    }
+
+    @Override
+    public String getKeyboardInteractiveTotpSecret() {
+        return keyboardInteractiveTotpSecret;
     }
 
     /**

@@ -104,6 +104,15 @@ public class JschNodeExecutor implements NodeExecutor, Describable, ProxyRunnerP
     public static final String NODE_ATTR_SSH_KEY_PASSPHRASE_STORAGE_PATH = "ssh-key-passphrase-storage-path";
     public static final String DEFAULT_SSH_KEY_PASSPHRASE_OPTION = "option.sshKeyPassphrase";
 
+    public static final String NODE_ATTR_SSH_TOTP_OPTION = "ssh-totp-option";
+    public static final String DEFAULT_SSH_TOTP_OPTION = "option.sshTotpCode";
+
+    public static final String NODE_ATTR_SSH_TOTP_SECRET_STORAGE_PATH = "ssh-totp-secret-storage-path";
+    public static final String FWK_PROP_SSH_TOTP_SECRET_STORAGE_PATH =
+            FWK_PROP_PREFIX + NODE_ATTR_SSH_TOTP_SECRET_STORAGE_PATH;
+    public static final String PROJ_PROP_SSH_TOTP_SECRET_STORAGE_PATH =
+            PROJ_PROP_PREFIX + NODE_ATTR_SSH_TOTP_SECRET_STORAGE_PATH;
+
     public static final String FWK_PROP_SSH_KEY_PASSPHRASE_STORAGE_PATH= FWK_PROP_PREFIX + NODE_ATTR_SSH_KEY_PASSPHRASE_STORAGE_PATH;
     public static final String PROJ_PROP_SSH_KEY_PASSPHRASE_STORAGE_PATH = PROJ_PROP_PREFIX + NODE_ATTR_SSH_KEY_PASSPHRASE_STORAGE_PATH;
 
@@ -268,6 +277,34 @@ public class JschNodeExecutor implements NodeExecutor, Describable, ProxyRunnerP
                     "See [rundeck documentation for more info about passing environment variables through remote command](https://docs.rundeck.com/docs/administration/projects/node-execution/ssh.html#passing-environment-variables-through-remote-command)",
             false, null);
 
+    public static final String CONFIG_TOTP_OPTION = "ssh-totp-option";
+    public static final Property SSH_TOTP_OPTION_PROP = PropertyUtil.string(
+            CONFIG_TOTP_OPTION,
+            "SSH TOTP Option",
+            "Secure option name providing a pre-computed TOTP code for keyboard-interactive " +
+            "authentication (e.g. 'option.sshTotpCode'). " +
+            "Ignored when 'SSH TOTP Secret Storage Path' is set. " +
+            "Only used when SSH Authentication is set to 'keyboardInteractive'.",
+            false,
+            DEFAULT_SSH_TOTP_OPTION
+    );
+
+    public static final String CONFIG_TOTP_SECRET_STORE_PATH = "totpSecretStoragePath";
+    public static final Property SSH_TOTP_SECRET_STORAGE_PROP = PropertyBuilder.builder()
+            .string(CONFIG_TOTP_SECRET_STORE_PATH)
+            .required(false)
+            .title("SSH TOTP Secret Storage Path")
+            .description("Path within Rundeck Storage to the base32-encoded TOTP shared secret " +
+                         "(e.g. 'keys/totp/my-host.secret'). " +
+                         "Rundeck will automatically generate the current TOTP code at connection time. " +
+                         "Takes priority over 'SSH TOTP Option'. " +
+                         "Only used when SSH Authentication is set to 'keyboardInteractive'.")
+            .renderingOption(StringRenderingConstants.SELECTION_ACCESSOR_KEY,
+                             StringRenderingConstants.SelectionAccessor.STORAGE_PATH)
+            .renderingOption(StringRenderingConstants.STORAGE_PATH_ROOT_KEY, "keys")
+            .renderingOption(StringRenderingConstants.STORAGE_FILE_META_FILTER_KEY, "Rundeck-data-type=password")
+            .build();
+
     static {
         DescriptionBuilder builder = DescriptionBuilder.builder();
         builder.name(SERVICE_PROVIDER_TYPE)
@@ -280,6 +317,8 @@ public class JschNodeExecutor implements NodeExecutor, Describable, ProxyRunnerP
         builder.property(SSH_PASSWORD_STORAGE_PROP);
         builder.property(SSH_PASSPHRASE_STORAGE_PROP);
         builder.property(SSH_AUTH_TYPE_PROP);
+        builder.property(SSH_TOTP_OPTION_PROP);
+        builder.property(SSH_TOTP_SECRET_STORAGE_PROP);
         builder.property(ALWAYS_SET_PTY);
         builder.property(PROP_CON_TIMEOUT);
         builder.property(PROP_COMMAND_TIMEOUT);
@@ -296,6 +335,9 @@ public class JschNodeExecutor implements NodeExecutor, Describable, ProxyRunnerP
         builder.frameworkMapping(CONFIG_PASSPHRASE_STORE_PATH, FWK_PROP_SSH_KEY_PASSPHRASE_STORAGE_PATH);
         builder.mapping(CONFIG_AUTHENTICATION, PROJ_PROP_SSH_AUTHENTICATION);
         builder.frameworkMapping(CONFIG_AUTHENTICATION, FWK_PROP_SSH_AUTHENTICATION);
+
+        builder.mapping(CONFIG_TOTP_SECRET_STORE_PATH, PROJ_PROP_SSH_TOTP_SECRET_STORAGE_PATH);
+        builder.frameworkMapping(CONFIG_TOTP_SECRET_STORE_PATH, FWK_PROP_SSH_TOTP_SECRET_STORAGE_PATH);
 
         builder.mapping(CONFIG_SET_PTY, PROJ_PROP_SET_PTY);
         builder.frameworkMapping(CONFIG_SET_PTY, FWK_PROP_SET_PTY);

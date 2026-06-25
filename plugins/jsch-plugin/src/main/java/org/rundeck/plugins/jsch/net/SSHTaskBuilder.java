@@ -163,7 +163,18 @@ public class SSHTaskBuilder {
             base.getPluginLogger().log(Project.MSG_DEBUG, "Set timeout to " + conTimeout);
         }
 
-        session.setUserInfo(base.getUserInfo());
+        if (base.isKeyboardInteractiveAuth()) {
+            session.setUserInfo(
+                    new KeyboardInteractiveUserInfo(
+                            base.getUserInfo().getPassword(),
+                            base.getKeyboardInteractiveTotpCode(),
+                            base.getKeyboardInteractiveTotpSecret(),
+                            base.getPluginLogger()
+                    )
+            );
+        } else {
+            session.setUserInfo(base.getUserInfo());
+        }
         if (base.getVerbose()) {
             base.getPluginLogger().log(Project.MSG_DEBUG, "Connecting to " + base.getHost() + ":" + base.getPort());
         }
@@ -296,6 +307,15 @@ public class SSHTaskBuilder {
 
         public void setBindAddress(String bindAddress);
         public String getBindAddress();
+
+        public void setKeyboardInteractiveAuth(boolean keyboardInteractiveAuth);
+        public boolean isKeyboardInteractiveAuth();
+
+        public void setKeyboardInteractiveTotpCode(String totpCode);
+        public String getKeyboardInteractiveTotpCode();
+
+        public void setKeyboardInteractiveTotpSecret(String totpSecret);
+        public String getKeyboardInteractiveTotpSecret();
     }
 
     static interface SSHExecInterface extends SSHBaseInterface, DataContextUtils.EnvironmentConfigurable {
@@ -502,6 +522,36 @@ public class SSHTaskBuilder {
         @Override
         public String getBindAddress() {
             return instance.getBindAddress();
+        }
+
+        @Override
+        public void setKeyboardInteractiveAuth(boolean keyboardInteractiveAuth) {
+            instance.setKeyboardInteractiveAuth(keyboardInteractiveAuth);
+        }
+
+        @Override
+        public boolean isKeyboardInteractiveAuth() {
+            return instance.isKeyboardInteractiveAuth();
+        }
+
+        @Override
+        public void setKeyboardInteractiveTotpCode(String totpCode) {
+            instance.setKeyboardInteractiveTotpCode(totpCode);
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpCode() {
+            return instance.getKeyboardInteractiveTotpCode();
+        }
+
+        @Override
+        public void setKeyboardInteractiveTotpSecret(String totpSecret) {
+            instance.setKeyboardInteractiveTotpSecret(totpSecret);
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpSecret() {
+            return instance.getKeyboardInteractiveTotpSecret();
         }
     }
 
@@ -743,9 +793,80 @@ public class SSHTaskBuilder {
                     sshbase.setPassword(password);
                 }
                 break;
+            case keyboardInteractive:
+                /*
+                 * Configure keyboard-interactive authentication (supports password + TOTP).
+                 * The password is used to respond to "Password:" challenges; the TOTP code
+                 * responds to verification-code challenges (e.g. Google Authenticator).
+                 */
+                final String kbdPasswordStoragePath = sshConnectionInfo.getPasswordStoragePath();
+                if (null != kbdPasswordStoragePath) {
+                    logger.log(Project.MSG_DEBUG,
+                               "Using ssh password storage path for keyboard-interactive: " + kbdPasswordStoragePath);
+                    try {
+                        byte[] data = sshConnectionInfo.getPasswordStorageData();
+                        String kbdPassword = new String(data);
+                        if ("".equals(kbdPassword)) {
+                            throw new BuilderException("SSH Password was not set");
+                        }
+                        sshbase.setPassword(kbdPassword);
+                    } catch (StorageException e) {
+                        logger.log(Project.MSG_ERR, "Failed to read SSH Password stored at path: " +
+                                kbdPasswordStoragePath + ": " + e);
+                        throw new BuilderException("Failed to read SSH Password stored at path: " +
+                                kbdPasswordStoragePath, e);
+                    } catch (IOException e) {
+                        logger.log(Project.MSG_ERR, "Failed to read SSH Password stored at path: " +
+                                kbdPasswordStoragePath + ": " + e);
+                        throw new BuilderException("Failed to read SSH Password stored at path: " +
+                                kbdPasswordStoragePath, e);
+                    }
+                } else {
+                    final String kbdPassword = sshConnectionInfo.getPassword();
+                    final boolean kbdPasswordValid = null != kbdPassword && !"".equals(kbdPassword);
+                    if (!kbdPasswordValid) {
+                        throw new BuilderException("SSH Password was not set");
+                    }
+                    sshbase.setPassword(kbdPassword);
+                }
+                sshbase.setKeyboardInteractiveAuth(true);
+                // TOTP secret (storage path) takes priority over a manually supplied code
+                final String totpSecretStoragePath = sshConnectionInfo.getKeyboardInteractiveTotpSecretStoragePath();
+                if (null != totpSecretStoragePath) {
+                    logger.log(Project.MSG_DEBUG,
+                               "Keyboard-interactive: using TOTP secret storage path: " + totpSecretStoragePath);
+                    try {
+                        byte[] secretBytes = sshConnectionInfo.getKeyboardInteractiveTotpSecretStorageData();
+                        if (secretBytes == null || secretBytes.length == 0) {
+                            throw new BuilderException(
+                                    "TOTP secret at storage path is empty: " + totpSecretStoragePath);
+                        }
+                        sshbase.setKeyboardInteractiveTotpSecret(new String(secretBytes).trim());
+                    } catch (StorageException e) {
+                        logger.log(Project.MSG_ERR,
+                                   "Failed to read TOTP secret at path: " + totpSecretStoragePath + ": " + e);
+                        throw new BuilderException(
+                                "Failed to read TOTP secret at path: " + totpSecretStoragePath, e);
+                    } catch (IOException e) {
+                        logger.log(Project.MSG_ERR,
+                                   "Failed to read TOTP secret at path: " + totpSecretStoragePath + ": " + e);
+                        throw new BuilderException(
+                                "Failed to read TOTP secret at path: " + totpSecretStoragePath, e);
+                    }
+                } else {
+                    sshbase.setKeyboardInteractiveTotpCode(sshConnectionInfo.getKeyboardInteractiveTotpCode());
+                    if (sshConnectionInfo.getKeyboardInteractiveTotpCode() != null) {
+                        logger.log(Project.MSG_DEBUG, "Keyboard-interactive: pre-computed TOTP code configured");
+                    }
+                }
+                break;
         }
         Map<String, String> sshConfig = sshConnectionInfo.getSshConfig();
         Map<String, String> baseConfig = new HashMap<String, String>(getDefaultSshConfig());
+        if (authenticationType == AuthenticationType.keyboardInteractive) {
+            // Default to keyboard-interactive only; user can still override via ssh-config-PreferredAuthentications
+            baseConfig.put("PreferredAuthentications", "keyboard-interactive");
+        }
         if(null!=sshConfig) {
             baseConfig.putAll(sshConfig);
         }
@@ -942,7 +1063,8 @@ public class SSHTaskBuilder {
 
     public static enum AuthenticationType {
         privateKey,
-        password
+        password,
+        keyboardInteractive
     }
 
     /**
@@ -975,6 +1097,21 @@ public class SSHTaskBuilder {
         public byte[] getPrivateKeyPassphraseStorageData() throws IOException;
 
         public String getPassword();
+
+        /**
+         * @return TOTP code for keyboard-interactive authentication, or null if not configured.
+         */
+        public String getKeyboardInteractiveTotpCode();
+
+        /**
+         * @return storage path of the base32-encoded TOTP shared secret, or null if not configured.
+         */
+        public String getKeyboardInteractiveTotpSecretStoragePath();
+
+        /**
+         * @return raw bytes of the TOTP shared secret read from key storage, or null.
+         */
+        public byte[] getKeyboardInteractiveTotpSecretStorageData() throws IOException;
 
         public long getTimeout();
 

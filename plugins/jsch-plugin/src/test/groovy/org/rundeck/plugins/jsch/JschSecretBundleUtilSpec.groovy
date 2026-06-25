@@ -23,6 +23,7 @@ import com.dtolabs.rundeck.core.execution.ExecutionContext
 import com.dtolabs.rundeck.core.execution.ExecutionListener
 import com.dtolabs.rundeck.core.storage.ResourceMeta
 import com.dtolabs.rundeck.core.storage.StorageTree
+import com.dtolabs.rundeck.core.utils.IPropertyLookup
 import org.rundeck.storage.api.Path
 import org.rundeck.storage.api.Resource
 import spock.lang.Specification
@@ -38,7 +39,9 @@ class JschSecretBundleUtilSpec extends Specification {
             getFrameworkProjectMgr()>> Mock(ProjectManager){
                 getFrameworkProject(PROJECT_NAME) >> frameworkProject
             }
-
+            getPropertyLookup() >> Mock(IPropertyLookup) {
+                hasProperty(_) >> false
+            }
         }
 
         String privkey = "-----PRIV KEY-----"

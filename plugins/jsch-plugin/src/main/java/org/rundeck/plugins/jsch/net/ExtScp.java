@@ -47,6 +47,9 @@ public class ExtScp extends Scp implements SSHTaskBuilder.SCPInterface {
     private String toDir;
     private List<FileSet> fileSets;
     private String bindAddress;
+    private boolean keyboardInteractiveAuth = false;
+    private String keyboardInteractiveTotpCode = null;
+    private String keyboardInteractiveTotpSecret = null;
 
     @Override
     public void setTodir(final String aToUri) {
@@ -148,6 +151,36 @@ public class ExtScp extends Scp implements SSHTaskBuilder.SCPInterface {
     @Override
     public String getBindAddress() {
         return bindAddress;
+    }
+
+    @Override
+    public void setKeyboardInteractiveAuth(boolean keyboardInteractiveAuth) {
+        this.keyboardInteractiveAuth = keyboardInteractiveAuth;
+    }
+
+    @Override
+    public boolean isKeyboardInteractiveAuth() {
+        return keyboardInteractiveAuth;
+    }
+
+    @Override
+    public void setKeyboardInteractiveTotpCode(String totpCode) {
+        this.keyboardInteractiveTotpCode = totpCode;
+    }
+
+    @Override
+    public String getKeyboardInteractiveTotpCode() {
+        return keyboardInteractiveTotpCode;
+    }
+
+    @Override
+    public void setKeyboardInteractiveTotpSecret(String totpSecret) {
+        this.keyboardInteractiveTotpSecret = totpSecret;
+    }
+
+    @Override
+    public String getKeyboardInteractiveTotpSecret() {
+        return keyboardInteractiveTotpSecret;
     }
 
     public String getIfaceToDir() {

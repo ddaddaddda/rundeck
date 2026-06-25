@@ -237,6 +237,40 @@ public class TestSSHTaskBuilder extends TestCase {
         public void setCommandTimeout(long commandTimeout) {
             this.commandTimeout = commandTimeout;
         }
+
+        private boolean keyboardInteractiveAuth = false;
+        private String keyboardInteractiveTotpCode = null;
+        private String keyboardInteractiveTotpSecret = null;
+
+        @Override
+        public void setKeyboardInteractiveAuth(boolean keyboardInteractiveAuth) {
+            this.keyboardInteractiveAuth = keyboardInteractiveAuth;
+        }
+
+        @Override
+        public boolean isKeyboardInteractiveAuth() {
+            return keyboardInteractiveAuth;
+        }
+
+        @Override
+        public void setKeyboardInteractiveTotpCode(String totpCode) {
+            this.keyboardInteractiveTotpCode = totpCode;
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpCode() {
+            return keyboardInteractiveTotpCode;
+        }
+
+        @Override
+        public void setKeyboardInteractiveTotpSecret(String totpSecret) {
+            this.keyboardInteractiveTotpSecret = totpSecret;
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpSecret() {
+            return keyboardInteractiveTotpSecret;
+        }
     }
 
     static class testSCPInterface extends testSSHBaseInterface implements SSHTaskBuilder.SCPInterface {
@@ -424,6 +458,21 @@ public class TestSSHTaskBuilder extends TestCase {
 
         public void setCommandTimeout(long commandTimeout) {
             this.commandTimeout = commandTimeout;
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpCode() {
+            return null;
+        }
+
+        @Override
+        public String getKeyboardInteractiveTotpSecretStoragePath() {
+            return null;
+        }
+
+        @Override
+        public byte[] getKeyboardInteractiveTotpSecretStorageData() throws java.io.IOException {
+            return null;
         }
     }
 
