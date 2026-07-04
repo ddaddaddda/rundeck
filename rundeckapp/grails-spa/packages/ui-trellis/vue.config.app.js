@@ -176,11 +176,6 @@ module.exports = {
     },
     externals: { vue: "Vue" },
     plugins: [
-      /** Generate source maps for CSS as it does not support eval-source-map */
-      new webpack.SourceMapDevToolPlugin({
-        filename: "[file].map",
-        include: [/\.css$/],
-      }),
       /** ESLint validation during build watch */
       new ESLintPlugin({
         extensions: ["js", "ts", "vue"],

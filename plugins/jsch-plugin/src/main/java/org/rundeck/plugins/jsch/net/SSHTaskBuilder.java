@@ -101,11 +101,7 @@ public class SSHTaskBuilder {
         //will set Jsch static logger
         ThreadBoundJschLogger.getInstance(
                 base.getPluginLogger(),
-                getJschLogLevel(
-                        base.getVerbose()
-                        ? Project.MSG_DEBUG
-                        : Project.MSG_INFO
-                )
+                getJschLogLevel(Project.MSG_DEBUG)
         );
 
 
@@ -864,8 +860,10 @@ public class SSHTaskBuilder {
         Map<String, String> sshConfig = sshConnectionInfo.getSshConfig();
         Map<String, String> baseConfig = new HashMap<String, String>(getDefaultSshConfig());
         if (authenticationType == AuthenticationType.keyboardInteractive) {
-            // Default to keyboard-interactive only; user can still override via ssh-config-PreferredAuthentications
-            baseConfig.put("PreferredAuthentications", "keyboard-interactive");
+            // Support servers that require password auth first, then keyboard-interactive for MFA/TOTP.
+            // MaxAuthTries must be at least 2 to allow both methods in sequence.
+            baseConfig.put("PreferredAuthentications", "password,keyboard-interactive");
+            baseConfig.put("MaxAuthTries", "2");
         }
         if(null!=sshConfig) {
             baseConfig.putAll(sshConfig);
